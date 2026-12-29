@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VOUCHERTRACK — Sistem Manajemen Kode Voucher Paket Data</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js untuk Grafik Dashboard & Laporan -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#050814',
+                            900: '#0A0F24',
+                            850: '#0F1733',
+                            800: '#162044',
+                            700: '#212F5E',
+                        },
+                        electric: '#3B82F6',
+                        cyber: '#06B6D4',
+                        neon: '#8B5CF6',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050814;
+            color: #F1F5F9;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Efek Glassmorphism halus */
+        .glass {
+            background: rgba(15, 23, 51, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(59, 130, 246, 0.16);
+        }
+        .glass-strong {
+            background: rgba(10, 15, 36, 0.92);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(6, 182, 212, 0.25);
+        }
+        .gradient-accent {
+            background: linear-gradient(135deg, #06B6D4 0%, #3B82F6 50%, #8B5CF6 100%);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.25);
+        }
+        /* Scrollbar halus */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0A0F24; }
+        ::-webkit-scrollbar-thumb { background: #212F5E; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #06B6D4; }
+
+        /* Print Stylesheet Profesional */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print { display: none !important; }
+            #print-area {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #FFFFFF !important;
+                color: #000000 !important;
+            }
+            .print-card {
+                border: 2px dashed #000 !important;
+                page-break-inside: avoid;
+                break-inside: avoid;
+                background: #FFFFFF !important;
+                color: #000000 !important;
+            }
+            .print-page-break {
+                page-break-after: always;
+                break-after: page;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Background Ambience -->
+    <div class="fixed inset-0 pointer-events-none no-print overflow-hidden -z-10">
+        <div class="absolute -top-40 -left-40 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/3 -right-40 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-40 left-1/3 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl"></div>
+    </div>
+
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="no-print hidden md:flex flex-col w-64 bg-navy-900/90 border-r border-navy-700/60 fixed inset-y-0 left-0 z-30">
+        <!-- Brand -->
+        <div class="p-5 border-b border-navy-700/60 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl gradient-accent flex items-center justify-center shadow-lg glow-cyan">
+                <i data-lucide="ticket" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-extrabold text-lg tracking-wider text-white">VOUCHER<span class="text-cyber">TRACK</span></h1>
+                <p class="text-[11px] text-slate-400 tracking-wide">Manajemen Paket Data</p>
+            </div>
+        </div>
+
+        <!-- Menu Navigasi Desktop -->
+        <nav class="flex-1 p-3 space-y-1 overflow-y-auto" id="desktop-nav">
+            <button onclick="navigate('dashboard')" data-page="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+            </button>
+            <button onclick="navigate('add')" data-page="add" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold gradient-accent text-white shadow-lg glow-cyan my-2 hover:opacity-95 transition-all">
+                <i data-lucide="plus-circle" class="w-5 h-5"></i> Tambah Voucher
+            </button>
+            <button onclick="navigate('vouchers')" data-page="vouchers" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                <i data-lucide="layers" class="w-5 h-5"></i> Stok & Daftar Voucher
+            </button>
+            <button onclick="navigate('expiry')" data-page="expiry" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                <span class="flex items-center gap-3"><i data-lucide="clock-alert" class="w-5 h-5"></i> Kedaluwarsa</span>
+                <span id="sidebar-expiry-badge" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">0</span>
+            </button>
+            <button onclick="navigate('history')" data-page="history" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                <i data-lucide="history" class="w-5 h-5"></i> Riwayat Aktivitas
+            </button>
+            <button onclick="navigate('reports')" data-page="reports" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i> Laporan & Analisis
+            </button>
+            <button onclick="navigate('distributors')" data-page="distributors" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                <i data-lucide="truck" class="w-5 h-5"></i> Distributor
+            </button>
+            <button onclick="navigate('settings')" data-page="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+                <i data-lucide="settings" class="w-5 h-5"></i> Pengaturan & Backup
+            </button>
+        </nav>
+
+        <!-- Footer Sidebar -->
+        <div class="p-4 border-t border-navy-700/60 text-xs text-slate-400">
+            <div class="flex items-center justify-between">
+                <span>Zona Waktu</span>
+                <span class="text-cyber font-medium">Asia/Jakarta</span>
+            </div>
+            <div class="flex items-center justify-between mt-1">
+                <span>Total Data</span>
+                <span id="sidebar-total-count" class="text-white font-semibold">0</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <main class="no-print flex-1 md:ml-64 flex flex-col min-h-screen pb-24 md:pb-8">
+        <!-- HEADER ATAS -->
+        <header class="sticky top-0 z-20 glass border-b border-navy-700/60 px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+            <!-- Mobile Brand -->
+            <div class="flex md:hidden items-center gap-2">
+                <div class="w-8 h-8 rounded-lg gradient-accent flex items-center justify-center">
+                    <i data-lucide="ticket" class="w-4 h-4 text-white"></i>
+                </div>
+                <span class="font-extrabold text-sm tracking-wider">VOUCHER<span class="text-cyber">TRACK</span></span>
+            </div>
+
+            <!-- Pencarian Cepat Global -->
+            <div class="flex-1 max-w-xl relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input
+                    type="text"
+                    id="global-search"
+                    oninput="handleGlobalSearch(this.value)"
+                    placeholder="Cari kode voucher, operator, nominal, atau seri..."
+                    class="w-full bg-navy-900/90 border border-navy-700/80 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyber transition-colors"
+                />
+                <!-- Hasil Pencarian Cepat Dropdown -->
+                <div id="global-search-results" class="hidden absolute top-full left-0 right-0 mt-2 glass-strong rounded-xl shadow-2xl border border-cyber/30 max-h-80 overflow-y-auto z-50"></div>
+            </div>
+
+            <!-- Tombol Aksi Cepat -->
+            <div class="hidden sm:flex items-center gap-2">
+                <button onclick="openBulkPrintModal()" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-600/60 text-xs font-semibold text-slate-200 transition-colors">
+                    <i data-lucide="printer" class="w-4 h-4 text-cyber"></i> Cetak Massal
+                </button>
+                <div class="text-right hidden lg:block ml-2">
+                    <div id="live-clock" class="text-xs font-mono font-bold text-cyber">00:00:00</div>
+                    <div id="live-date" class="text-[10px] text-slate-400">Memuat tanggal...</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- WADAH HALAMAN DINAMIS -->
+        <div id="app-content" class="p-4 md:p-6 flex-1 max-w-7xl w-full mx-auto"></div>
+    </main>
+
+    <!-- NAVIGASI BAWAH MOBILE (5 Menu Utama) -->
+    <nav class="no-print md:hidden fixed bottom-0 inset-x-0 glass-strong border-t border-navy-700/80 z-30 flex items-center justify-around px-2 py-2">
+        <button onclick="navigate('dashboard')" data-page="dashboard" class="mob-nav flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-medium text-slate-400">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span>Beranda</span>
+        </button>
+        <button onclick="navigate('vouchers')" data-page="vouchers" class="mob-nav flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-medium text-slate-400">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+            <span>Voucher</span>
+        </button>
+        <button onclick="navigate('add')" data-page="add" class="mob-nav -mt-6 flex flex-col items-center justify-center w-14 h-14 rounded-2xl gradient-accent text-white shadow-lg glow-cyan border-2 border-navy-950">
+            <i data-lucide="plus" class="w-7 h-7"></i>
+        </button>
+        <button onclick="navigate('reports')" data-page="reports" class="mob-nav flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-medium text-slate-400">
+            <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+            <span>Laporan</span>
+        </button>
+        <button onclick="navigate('settings')" data-page="settings" class="mob-nav flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-medium text-slate-400">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+            <span>Pengaturan</span>
+        </button>
+    </nav>
+
+    <!-- AREA CETAK KHUSUS (Hanya muncul saat print) -->
+    <div id="print-area" class="hidden"></div>
+
+    <!-- MODAL DETAIL VOUCHER -->
+    <div id="modal-detail" class="no-print hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+        <div class="glass-strong w-full max-w-2xl rounded-2xl border border-cyber/30 shadow-2xl overflow-hidden my-auto">
+            <div id="modal-detail-content"></div>
+        </div>
+    </div>
+
+    <!-- MODAL LAYAR PENUH KODE VOUCHER -->
+    <div id="modal-fullscreen" class="no-print hidden fixed inset-0 z-[60] bg-navy-950 flex flex-col items-center justify-center p-6 text-center">
+        <button onclick="closeFullscreen()" class="absolute top-5 right-5 p-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <p id="fs-operator" class="text-cyber font-bold text-lg md:text-2xl tracking-widest uppercase mb-2"></p>
+        <p id="fs-package" class="text-slate-300 text-base md:text-xl mb-8"></p>
+        <div class="w-full max-w-5xl p-6 md:p-12 rounded-3xl bg-navy-900 border-2 border-cyber/50 glow-cyan">
+            <div id="fs-code" class="font-mono font-extrabold text-3xl sm:text-5xl md:text-7xl tracking-[0.12em] text-white break-all select-all"></div>
+        </div>
+        <p id="fs-expiry" class="text-slate-400 text-sm md:text-base mt-8"></p>
+        <div class="flex gap-3 mt-6">
+            <button onclick="copyText(document.getElementById('fs-code').textContent)" class="flex items-center gap-2 px-6 py-3 rounded-xl gradient-accent text-white font-bold shadow-lg">
+                <i data-lucide="copy" class="w-5 h-5"></i> Salin Kode
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL PRATINJAU CETAK -->
+    <div id="modal-print" class="no-print hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+        <div class="glass-strong w-full max-w-5xl rounded-2xl border border-cyber/30 shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
+            <div class="p-4 border-b border-navy-700 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="printer" class="w-5 h-5 text-cyber"></i>
+                    <h3 class="font-bold text-lg text-white">Pratinjau & Pengaturan Cetak Voucher</h3>
+                </div>
+                <button onclick="closePrintModal()" class="p-2 rounded-lg hover:bg-navy-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <!-- Kontrol Cetak -->
+                <div class="space-y-4 bg-navy-900/70 p-4 rounded-xl border border-navy-700/60">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Template Desain</label>
+                        <select id="print-template" onchange="renderPrintPreview()" class="w-full bg-navy-800 border border-navy-600 rounded-lg px-3 py-2 text-sm text-white">
+                            <option value="large">Template Kode Besar (Rekomendasi)</option>
+                            <option value="minimal">Template Minimalis (Hanya Kode)</option>
+                            <option value="receipt">Template Struk Thermal</option>
+                            <option value="professional">Template Voucher Profesional</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Ukuran Font Kode Voucher (<span id="print-font-label">48</span> pt)</label>
+                        <input type="range" id="print-font-size" min="24" max="96" step="4" value="48" oninput="document.getElementById('print-font-label').textContent=this.value; renderPrintPreview();" class="w-full accent-cyan-400">
+                        <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                            <span>24pt</span><span>48pt</span><span>72pt</span><span>96pt</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Ukuran Kertas</label>
+                        <select id="print-paper" onchange="renderPrintPreview()" class="w-full bg-navy-800 border border-navy-600 rounded-lg px-3 py-2 text-sm text-white">
+                            <option value="A4">A4 (Standar)</option>
+                            <option value="A5">A5 (Setengah A4)</option>
+                            <option value="thermal">Thermal 58mm / 80mm</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tata Letak</label>
+                        <select id="print-layout" onchange="renderPrintPreview()" class="w-full bg-navy-800 border border-navy-600 rounded-lg px-3 py-2 text-sm text-white">
+                            <option value="single">1 Kode per Halaman</option>
+                            <option value="grid">Beberapa Kode per Halaman</option>
+                        </select>
+                    </div>
+                    <div class="pt-2 space-y-2">
+                        <button onclick="executePrint()" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl gradient-accent text-white font-bold shadow-lg">
+                            <i data-lucide="printer" class="w-5 h-5"></i> Cetak Sekarang / Simpan PDF
+                        </button>
+                        <p class="text-[11px] text-slate-400 text-center">Pilih "Save as PDF" pada dialog printer untuk mengekspor ke file PDF.</p>
+                    </div>
+                </div>
+                <!-- Area Pratinjau Langsung -->
+                <div class="lg:col-span-2 bg-slate-200 rounded-xl p-4 overflow-auto max-h-[65vh] text-black">
+                    <div id="print-preview-container" class="mx-auto space-y-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI KUSTOM (Pengganti alert/confirm) -->
+    <div id="modal-confirm" class="no-print hidden fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong w-full max-w-sm rounded-2xl border border-navy-600 p-5 shadow-2xl">
+            <h4 id="confirm-title" class="text-base font-bold text-white mb-2">Konfirmasi</h4>
+            <p id="confirm-msg" class="text-sm text-slate-300 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirm()" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-sm text-slate-200">Batal</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-cyber hover:bg-cyan-400 text-navy-950 font-bold text-sm">Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFIKASI -->
+    <div id="toast-container" class="no-print fixed top-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- LOGIKA UTAMA APLIKASI -->
+    <script>
+        // ============================================================
+        // 1. KONFIGURASI & PENYIMPANAN DATABASE (LocalStorage)
+        // ============================================================
+        const DB_KEY_VOUCHERS = 'vouchertrack_vouchers_v1';
+        const DB_KEY_HISTORY = 'vouchertrack_history_v1';
+        const DB_KEY_DISTRIBUTORS = 'vouchertrack_distributors_v1';
+
+        const OPERATORS = ['Telkomsel', 'Indosat', 'XL', 'Axis', 'Tri (3)', 'Smartfren', 'Voucher WiFi', 'Lainnya'];
+        const CATEGORIES = ['Paket data internet', 'Paket unlimited', 'Paket telepon', 'Paket SMS', 'Paket combo', 'Voucher WiFi', 'Lainnya'];
+        const STATUSES = ['Tersedia', 'Dipesan', 'Terjual', 'Digunakan', 'Kedaluwarsa', 'Dibatalkan'];
+
+        let state = {
+            currentPage: 'dashboard',
+            vouchers: [],
+            history: [],
+            distributors: [],
+            printTargets: [],
+            filters: {
+                search: '',
+                operator: 'Semua',
+                status: 'Semua',
+                period: 'all'
+            },
+            selectedIds: new Set()
+        };
+
+        let chartOperator = null;
+        let chartStatus = null;
+
+        // Muat data dari penyimpanan lokal
+        function loadDB() {
+            try {
+                state.vouchers = JSON.parse(localStorage.getItem(DB_KEY_VOUCHERS) || '[]');
+                state.history = JSON.parse(localStorage.getItem(DB_KEY_HISTORY) || '[]');
+                state.distributors = JSON.parse(localStorage.getItem(DB_KEY_DISTRIBUTORS) || '[]');
+            } catch (e) {
+                state.vouchers = [];
+                state.history = [];
+                state.distributors = [];
+            }
+            autoCheckExpiry();
+        }
+
+        function saveDB() {
+            localStorage.setItem(DB_KEY_VOUCHERS, JSON.stringify(state.vouchers));
+            localStorage.setItem(DB_KEY_HISTORY, JSON.stringify(state.history));
+            localStorage.setItem(DB_KEY_DISTRIBUTORS, JSON.stringify(state.distributors));
+            updateSidebarStats();
+        }
+
+        function addLog(action, code, detail) {
+            state.history.unshift({
+                id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                timestamp: new Date().toISOString(),
+                action,
+                code,
+                detail
+            });
+            if (state.history.length > 500) state.history.pop();
+        }
+
+        // Periksa voucher yang sudah melewati tanggal kedaluwarsa
+        function autoCheckExpiry() {
+            let changed = false;
+            state.vouchers.forEach(v => {
+                if (v.status === 'Tersedia' && v.expiryDate) {
+                    const days = getDaysRemaining(v.expiryDate);
+                    if (days < 0) {
+                        v.status = 'Kedaluwarsa';
+                        v.updatedAt = new Date().toISOString();
+                        addLog('Kedaluwarsa Otomatis', v.code, 'Masa berlaku kode voucher telah habis.');
+                        changed = true;
+                    }
+                }
+            });
+            if (changed) saveDB();
+        }
+
+        // ============================================================
+        // 2. UTILITAS TANGGAL, MATA UANG & UI
+        // ============================================================
+        function getJakartaToday() {
+            const now = new Date();
+            const str = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }); // YYYY-MM-DD
+            return new Date(str + 'T00:00:00+07:00');
+        }
+
+        function getDaysRemaining(dateStr) {
+            if (!dateStr) return null;
+            const today = getJakartaToday();
+            const target = new Date(dateStr + 'T00:00:00+07:00');
+            return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function formatDateID(dateStr) {
+            if (!dateStr) return 'Belum ditentukan';
+            const d = new Date(dateStr);
+            if (isNaN(d)) return dateStr;
+            return d.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'Asia/Jakarta'
+            });
+        }
+
+        function formatDateTimeID(isoStr) {
+            const d = new Date(isoStr);
+            return d.toLocaleString('id-ID', {
+                day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta'
+            });
+        }
+
+        function formatRupiah(num) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency', currency: 'IDR', minimumFractionDigits: 0
+            }).format(Number(num) || 0);
+        }
+
+        function getExpiryBadge(days) {
+            if (days === null) return { text: 'Belum diketahui', cls: 'bg-slate-500/20 text-slate-300 border-slate-500/30' };
+            if (days < 0) return { text: `Kedaluwarsa (${Math.abs(days)} hr lalu)`, cls: 'bg-red-500/20 text-red-400 border-red-500/40' };
+            if (days <= 7) return { text: `Sisa ${days} hari`, cls: 'bg-orange-500/20 text-orange-400 border-orange-500/40' };
+            if (days <= 30) return { text: `Sisa ${days} hari`, cls: 'bg-amber-500/20 text-amber-400 border-amber-500/40' };
+            return { text: `Sisa ${days} hari`, cls: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' };
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'Tersedia': return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40';
+                case 'Dipesan': return 'bg-blue-500/20 text-blue-400 border-blue-500/40';
+                case 'Terjual':
+                case 'Digunakan': return 'bg-purple-500/20 text-purple-300 border-purple-500/40';
+                case 'Kedaluwarsa': return 'bg-red-500/20 text-red-400 border-red-500/40';
+                default: return 'bg-slate-500/20 text-slate-300 border-slate-500/40';
+            }
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'border-emerald-500/50 bg-navy-900/95 text-emerald-300',
+                error: 'border-red-500/50 bg-navy-900/95 text-red-300',
+                info: 'border-cyber/50 bg-navy-900/95 text-cyber'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto glass border ${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-2 transition-all`;
+            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+        }
+
+        function copyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Kode voucher disalin: ' + text);
+            } catch (e) {
+                showToast('Gagal menyalin kode', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        let confirmCallback = null;
+        function showConfirm(title, msg, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-msg').textContent = msg;
+            confirmCallback = onConfirm;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+        function closeConfirm() {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            confirmCallback = null;
+        }
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirm();
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const c = document.getElementById('live-clock');
+            const d = document.getElementById('live-date');
+            if (c) c.textContent = now.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' });
+            if (d) d.textContent = now.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+        }
+        setInterval(updateClock, 1000);
+
+        function updateSidebarStats() {
+            const totalEl = document.getElementById('sidebar-total-count');
+            const badgeEl = document.getElementById('sidebar-expiry-badge');
+            if (totalEl) totalEl.textContent = state.vouchers.length;
+            const warningCount = state.vouchers.filter(v => v.status === 'Tersedia' && v.expiryDate && getDaysRemaining(v.expiryDate) <= 7).length;
+            if (badgeEl) {
+                badgeEl.textContent = warningCount;
+                badgeEl.classList.toggle('hidden', warningCount === 0);
+            }
+        }
+
+        // ============================================================
+        // 3. NAVIGASI & PENCARIAN GLOBAL
+        // ============================================================
+        function navigate(page) {
+            state.currentPage = page;
+            // Highlight desktop nav
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isAdd = btn.dataset.page === 'add';
+                if (isAdd) return;
+                if (btn.dataset.page === page) {
+                    btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold bg-navy-800 text-cyber border border-cyber/30 transition-all';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-navy-800/60 hover:text-white transition-all';
+                }
+            });
+            // Highlight mobile nav
+            document.querySelectorAll('.mob-nav').forEach(btn => {
+                if (btn.dataset.page === 'add') return;
+                btn.classList.toggle('text-cyber', btn.dataset.page === page);
+                btn.classList.toggle('text-slate-400', btn.dataset.page !== page);
+            });
+
+            renderPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleGlobalSearch(q) {
+            const box = document.getElementById('global-search-results');
+            const term = q.trim().toLowerCase();
+            if (!term) { box.classList.add('hidden'); return; }
+
+            const matches = state.vouchers.filter(v =>
+                v.code.toLowerCase().includes(term) ||
+                v.operator.toLowerCase().includes(term) ||
+                (v.nominal || '').toLowerCase().includes(term) ||
+                (v.serial || '').toLowerCase().includes(term)
+            ).slice(0, 8);
+
+            if (matches.length === 0) {
+                box.innerHTML = `<div class="p-4 text-sm text-slate-400 text-center">Kode voucher tidak ditemukan.</div>`;
+            } else {
+                box.innerHTML = matches.map(v => `
+                    <div class="p-3 border-b border-navy-700/60 hover:bg-navy-800/80 flex items-center justify-between gap-2 cursor-pointer" onclick="openDetail('${v.id}'); document.getElementById('global-search-results').classList.add('hidden');">
+                        <div class="min-w-0">
+                            <div class="font-mono font-bold text-sm text-cyber truncate">${v.code}</div>
+                            <div class="text-xs text-slate-400">${v.operator} • ${v.nominal} • ${v.status}</div>
+                        </div>
+                        <button onclick="event.stopPropagation(); copyText('${v.code}')" class="px-2.5 py-1.5 rounded-lg bg-navy-700 hover:bg-cyber hover:text-navy-950 text-xs font-semibold transition-colors">Salin</button>
+                    </div>
+                `).join('');
+            }
+            box.classList.remove('hidden');
+        }
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#global-search') && !e.target.closest('#global-search-results')) {
+                document.getElementById('global-search-results').classList.add('hidden');
+            }
+        });
+
+        // ============================================================
+        // 4. RENDER HALAMAN
+        // ============================================================
+        function renderPage() {
+            const container = document.getElementById('app-content');
+            switch (state.currentPage) {
+                case 'dashboard': container.innerHTML = renderDashboard(); initDashboardCharts(); break;
+                case 'add': container.innerHTML = renderAddPage(); break;
+                case 'vouchers': container.innerHTML = renderVouchersPage(); break;
+                case 'expiry': container.innerHTML = renderExpiryPage(); break;
+                case 'history': container.innerHTML = renderHistoryPage(); break;
+                case 'reports': container.innerHTML = renderReportsPage(); break;
+                case 'distributors': container.innerHTML = renderDistributorsPage(); break;
+                case 'settings': container.innerHTML = renderSettingsPage(); break;
+            }
+            lucide.createIcons();
+            updateSidebarStats();
+        }
+
+        // --- HALAMAN DASHBOARD ---
+        function renderDashboard() {
+            const total = state.vouchers.length;
+            const available = state.vouchers.filter(v => v.status === 'Tersedia').length;
+            const sold = state.vouchers.filter(v => v.status === 'Terjual' || v.status === 'Digunakan').length;
+            const expired = state.vouchers.filter(v => v.status === 'Kedaluwarsa').length;
+            const nearExp = state.vouchers.filter(v => v.status === 'Tersedia' && v.expiryDate && getDaysRemaining(v.expiryDate) >= 0 && getDaysRemaining(v.expiryDate) <= 7).length;
+
+            const alerts = state.vouchers.filter(v => v.status === 'Tersedia' && (!v.expiryDate || getDaysRemaining(v.expiryDate) <= 7));
+
+            return `
+            <div class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-white">Dashboard Utama</h2>
+                        <p class="text-sm text-slate-400">Ringkasan stok kode voucher paket data secara real-time</p>
+                    </div>
+                    <div class="flex gap-2">
+                        ${total === 0 ? `<button onclick="seedDemoData()" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-cyber/40 text-cyber text-xs font-semibold flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4"></i> Muat Data Contoh</button>` : ''}
+                        <button onclick="navigate('add')" class="px-4 py-2 rounded-xl gradient-accent text-white text-xs font-bold shadow-lg flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Input Voucher</button>
+                    </div>
+                </div>
+
+                <!-- Kartu Statistik -->
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+                    ${statCard('Total Voucher', total, 'ticket', 'text-white', 'border-blue-500/30')}
+                    ${statCard('Tersedia', available, 'check-circle-2', 'text-emerald-400', 'border-emerald-500/30')}
+                    ${statCard('Terjual/Dipakai', sold, 'shopping-bag', 'text-purple-400', 'border-purple-500/30')}
+                    ${statCard('Hampir Habis (≤7hr)', nearExp, 'alert-triangle', 'text-amber-400', 'border-amber-500/30')}
+                    ${statCard('Kedaluwarsa', expired, 'x-circle', 'text-red-400', 'border-red-500/30')}
+                </div>
+
+                <!-- Notifikasi Penting -->
+                ${alerts.length > 0 ? `
+                <div class="glass rounded-2xl p-4 border-l-4 border-amber-500">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-bold text-sm text-amber-400 flex items-center gap-2"><i data-lucide="bell-ring" class="w-4 h-4"></i> Peringatan Penting (${alerts.length} Voucher)</h3>
+                        <button onclick="navigate('expiry')" class="text-xs text-cyber hover:underline">Lihat semua →</button>
+                    </div>
+                    <p class="text-xs text-slate-300">Terdapat voucher yang mendekati kedaluwarsa (≤7 hari) atau belum memiliki tanggal kedaluwarsa.</p>
+                </div>` : ''}
+
+                <!-- Grafik -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 glass rounded-2xl p-4 md:p-5">
+                        <h3 class="font-bold text-sm text-white mb-4 flex items-center gap-2"><i data-lucide="bar-chart-2" class="w-4 h-4 text-cyber"></i> Stok Voucher per Operator</h3>
+                        <div class="h-64"><canvas id="chart-operator"></canvas></div>
+                    </div>
+                    <div class="glass rounded-2xl p-4 md:p-5">
+                        <h3 class="font-bold text-sm text-white mb-4 flex items-center gap-2"><i data-lucide="pie-chart" class="w-4 h-4 text-neon"></i> Status Voucher</h3>
+                        <div class="h-64 flex items-center justify-center"><canvas id="chart-status"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Aktivitas Terbaru -->
+                <div class="glass rounded-2xl p-4 md:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2"><i data-lucide="activity" class="w-4 h-4 text-cyber"></i> Aktivitas Terbaru</h3>
+                        <button onclick="navigate('history')" class="text-xs text-cyber hover:underline">Lihat riwayat →</button>
+                    </div>
+                    ${state.history.length === 0 ? `<p class="text-sm text-slate-400 py-4 text-center">Belum ada aktivitas tercatat.</p>` : `
+                    <div class="divide-y divide-navy-700/60">
+                        ${state.history.slice(0, 5).map(h => `
+                        <div class="py-2.5 flex items-center justify-between gap-2 text-sm">
+                            <div>
+                                <span class="font-semibold text-white">${h.action}</span>
+                                <span class="font-mono text-cyber ml-2 text-xs">${h.code}</span>
+                                <div class="text-xs text-slate-400">${h.detail}</div>
+                            </div>
+                            <span class="text-[11px] text-slate-400 shrink-0">${formatDateTimeID(h.timestamp)}</span>
+                        </div>`).join('')}
+                    </div>`}
+                </div>
+            </div>`;
+        }
+
+        function statCard(label, val, icon, textCls, borderCls) {
+            return `
+            <div class="glass rounded-2xl p-4 border ${borderCls}">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400">${label}</span>
+                    <i data-lucide="${icon}" class="w-4 h-4 ${textCls}"></i>
+                </div>
+                <div class="text-2xl md:text-3xl font-extrabold ${textCls}">${val}</div>
+            </div>`;
+        }
+
+        function initDashboardCharts() {
+            const opCtx = document.getElementById('chart-operator');
+            const stCtx = document.getElementById('chart-status');
+            if (!opCtx || !stCtx) return;
+
+            if (chartOperator) chartOperator.destroy();
+            if (chartStatus) chartStatus.destroy();
+
+            const opCounts = {};
+            OPERATORS.forEach(op => opCounts[op] = 0);
+            state.vouchers.forEach(v => { opCounts[v.operator] = (opCounts[v.operator] || 0) + 1; });
+
+            chartOperator = new Chart(opCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(opCounts),
+                    datasets: [{
+                        label: 'Jumlah Voucher',
+                        data: Object.values(opCounts),
+                        backgroundColor: 'rgba(6, 182, 212, 0.7)',
+                        borderColor: '#06B6D4',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94A3B8', font: { size: 11 } }, grid: { display: false } },
+                        y: { ticks: { color: '#94A3B8', stepSize: 1 }, grid: { color: 'rgba(148,163,184,0.1)' } }
+                    }
+                }
+            });
+
+            const stCounts = { 'Tersedia': 0, 'Dipesan': 0, 'Terjual/Dipakai': 0, 'Kedaluwarsa': 0, 'Lainnya': 0 };
+            state.vouchers.forEach(v => {
+                if (v.status === 'Tersedia') stCounts['Tersedia']++;
+                else if (v.status === 'Dipesan') stCounts['Dipesan']++;
+                else if (v.status === 'Terjual' || v.status === 'Digunakan') stCounts['Terjual/Dipakai']++;
+                else if (v.status === 'Kedaluwarsa') stCounts['Kedaluwarsa']++;
+                else stCounts['Lainnya']++;
+            });
+
+            chartStatus = new Chart(stCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(stCounts),
+                    datasets: [{
+                        data: Object.values(stCounts),
+                        backgroundColor: ['#10B981', '#3B82F6', '#8B5CF6', '#EF4444', '#64748B'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#CBD5E1', boxWidth: 12, font: { size: 11 } } } }
+                }
+            });
+        }
+
+        // --- HALAMAN TAMBAH VOUCHER (Tunggal & Massal) ---
+        function renderAddPage() {
+            const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+            return `
+            <div class="max-w-3xl mx-auto space-y-5">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-white">Tambah Kode Voucher</h2>
+                    <p class="text-sm text-slate-400">Masukkan satu atau banyak kode sekaligus (satu baris untuk satu kode).</p>
+                </div>
+
+                <form onsubmit="handleAddVoucher(event)" class="glass rounded-2xl p-5 md:p-6 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Operator *</label>
+                            <select id="f-operator" required class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                                ${OPERATORS.map(op => `<option value="${op}">${op}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Jenis Voucher</label>
+                            <select id="f-category" class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                                ${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nominal / Kuota Paket *</label>
+                            <input type="text" id="f-nominal" required placeholder="Contoh: 10 GB / 30 Hari" class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Masa Aktif Paket</label>
+                            <input type="text" id="f-active" placeholder="Contoh: 30 Hari" class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-cyber">Kode Voucher * (1 baris = 1 kode)</label>
+                            <span class="text-[11px] text-slate-400">Mendukung paste massal</span>
+                        </div>
+                        <textarea id="f-codes" required rows="4" placeholder="1234-5678-9012-3456&#10;9876-5432-1098-7654" class="w-full bg-navy-950 border border-cyber/40 rounded-xl px-3.5 py-3 font-mono text-base text-white tracking-wider focus:border-cyber outline-none"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tanggal Masuk / Pembelian</label>
+                            <input type="date" id="f-entry" value="${today}" class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-amber-400 mb-1.5">Tanggal Kedaluwarsa Kode *</label>
+                            <input type="date" id="f-expiry" required class="w-full bg-navy-900 border border-amber-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-amber-400 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Harga Modal (Rp)</label>
+                            <input type="number" id="f-cost" min="0" placeholder="0" class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Harga Jual (Rp)</label>
+                            <input type="number" id="f-price" min="0" placeholder="0" class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Sumber / Distributor</label>
+                            <input type="text" id="f-distributor" placeholder="Nama distributor / konter" class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nomor Seri (Opsional)</label>
+                            <input type="text" id="f-serial" placeholder="SN..." class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Catatan Tambahan</label>
+                        <input type="text" id="f-note" placeholder="Keterangan tambahan (opsional)" class="w-full bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-cyber outline-none">
+                    </div>
+
+                    <div class="pt-2 flex justify-end gap-3">
+                        <button type="reset" class="px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-sm text-slate-300">Reset</button>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl gradient-accent text-white font-bold text-sm shadow-lg glow-cyan flex items-center gap-2">
+                            <i data-lucide="save" class="w-4 h-4"></i> Simpan Voucher
+                        </button>
+                    </div>
+                </form>
+            </div>`;
+        }
+
+        function handleAddVoucher(e) {
+            e.preventDefault();
+            const rawCodes = document.getElementById('f-codes').value.split('\n').map(c => c.trim()).filter(Boolean);
+            if (rawCodes.length === 0) {
+                showToast('Masukkan minimal satu kode voucher!', 'error');
+                return;
+            }
+
+            const existingSet = new Set(state.vouchers.map(v => v.code));
+            let added = 0;
+            let duplicates = 0;
+
+            const base = {
+                operator: document.getElementById('f-operator').value,
+                category: document.getElementById('f-category').value,
+                nominal: document.getElementById('f-nominal').value.trim(),
+                activePeriod: document.getElementById('f-active').value.trim(),
+                entryDate: document.getElementById('f-entry').value,
+                expiryDate: document.getElementById('f-expiry').value,
+                cost: Number(document.getElementById('f-cost').value) || 0,
+                price: Number(document.getElementById('f-price').value) || 0,
+                distributor: document.getElementById('f-distributor').value.trim(),
+                serial: document.getElementById('f-serial').value.trim(),
+                note: document.getElementById('f-note').value.trim(),
+                status: 'Tersedia',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+
+            rawCodes.forEach(code => {
+                if (existingSet.has(code)) {
+                    duplicates++;
+                    return;
+                }
+                existingSet.add(code);
+                state.vouchers.unshift({
+                    id: 'VCH-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+                    code,
+                    ...base
+                });
+                addLog('Voucher Ditambahkan', code, `${base.operator} ${base.nominal}`);
+                added++;
+            });
+
+            saveDB();
+            if (added > 0) showToast(`${added} kode voucher berhasil ditambahkan!`);
+            if (duplicates > 0) showToast(`${duplicates} kode dilewati karena duplikat.`, 'info');
+            document.getElementById('f-codes').value = '';
+            navigate('vouchers');
+        }
+
+        // --- HALAMAN DAFTAR & STOK VOUCHER ---
+        function renderVouchersPage() {
+            const filtered = state.vouchers.filter(v => {
+                const matchOp = state.filters.operator === 'Semua' || v.operator === state.filters.operator;
+                const matchSt = state.filters.status === 'Semua' || v.status === state.filters.status;
+                const term = state.filters.search.toLowerCase();
+                const matchQ = !term || v.code.toLowerCase().includes(term) || v.nominal.toLowerCase().includes(term) || (v.serial || '').toLowerCase().includes(term);
+                return matchOp && matchSt && matchQ;
+            });
+
+            return `
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-white">Stok & Daftar Voucher</h2>
+                        <p class="text-sm text-slate-400">Menampilkan ${filtered.length} dari ${state.vouchers.length} kode voucher</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openBulkPrintModal()" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-cyber/40 text-cyber text-xs font-semibold flex items-center gap-2">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Terpilih (${state.selectedIds.size})
+                        </button>
+                        <button onclick="navigate('add')" class="px-4 py-2 rounded-xl gradient-accent text-white text-xs font-bold flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Tambah
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="glass rounded-2xl p-3 flex flex-col sm:flex-row gap-3">
+                    <input type="text" value="${state.filters.search}" oninput="state.filters.search=this.value; renderPage();" placeholder="Filter kode / nominal / seri..." class="flex-1 bg-navy-900 border border-navy-700 rounded-xl px-3.5 py-2 text-sm text-white outline-none focus:border-cyber">
+                    <select onchange="state.filters.operator=this.value; renderPage();" class="bg-navy-900 border border-navy-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <option value="Semua">Semua Operator</option>
+                        ${OPERATORS.map(op => `<option value="${op}" ${state.filters.operator === op ? 'selected' : ''}>${op}</option>`).join('')}
+                    </select>
+                    <select onchange="state.filters.status=this.value; renderPage();" class="bg-navy-900 border border-navy-700 rounded-xl px-3 py-2 text-sm text-white">
+                        <option value="Semua">Semua Status</option>
+                        ${STATUSES.map(st => `<option value="${st}" ${state.filters.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                    </select>
+                </div>
+
+                <!-- Tabel / Grid -->
+                ${filtered.length === 0 ? `
+                <div class="glass rounded-2xl p-10 text-center text-slate-400">
+                    <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3 opacity-50"></i>
+                    <p class="text-sm">Tidak ada voucher yang sesuai filter.</p>
+                </div>` : `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${filtered.map(v => {
+                        const days = getDaysRemaining(v.expiryDate);
+                        const exp = getExpiryBadge(days);
+                        const checked = state.selectedIds.has(v.id);
+                        return `
+                        <div class="glass rounded-2xl p-4 flex flex-col justify-between gap-3 border hover:border-cyber/50 transition-all ${checked ? 'border-cyber bg-navy-800/80' : 'border-navy-700/60'}">
+                            <div>
+                                <div class="flex items-start justify-between gap-2 mb-2">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSelect('${v.id}')" class="w-4 h-4 accent-cyan-400 rounded">
+                                        <span class="text-xs font-bold uppercase tracking-wider text-cyber">${v.operator}</span>
+                                    </label>
+                                    <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full border ${getStatusBadge(v.status)}">${v.status}</span>
+                                </div>
+                                <div class="text-sm font-semibold text-white mb-2">${v.nominal}</div>
+                                <div onclick="openDetail('${v.id}')" class="cursor-pointer bg-navy-950/90 border border-navy-700 rounded-xl p-3 text-center hover:border-cyber/50 transition-colors">
+                                    <div class="font-mono font-extrabold text-lg text-white tracking-wider break-all">${v.code}</div>
+                                </div>
+                                <div class="flex items-center justify-between mt-3 text-[11px]">
+                                    <span class="text-slate-400">Exp: ${formatDateID(v.expiryDate)}</span>
+                                    <span class="px-2 py-0.5 rounded-full border ${exp.cls}">${exp.text}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 pt-2 border-t border-navy-700/60">
+                                <button onclick="copyText('${v.code}')" class="flex-1 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1"><i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin</button>
+                                <button onclick="openDetail('${v.id}')" class="flex-1 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-semibold text-cyber flex items-center justify-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Detail</button>
+                                <button onclick="openSinglePrint('${v.id}')" class="flex-1 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-xs font-semibold text-emerald-400 flex items-center justify-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak</button>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>`}
+            </div>`;
+        }
+
+        function toggleSelect(id) {
+            if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+            else state.selectedIds.add(id);
+            renderPage();
+        }
+
+        // --- HALAMAN KEDALUWARSA ---
+        function renderExpiryPage() {
+            const list = state.vouchers
+                .filter(v => v.status === 'Tersedia' || v.status === 'Kedaluwarsa')
+                .sort((a, b) => (getDaysRemaining(a.expiryDate) ?? 9999) - (getDaysRemaining(b.expiryDate) ?? 9999));
+
+            return `
+            <div class="space-y-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-white">Peringatan Kedaluwarsa</h2>
+                    <p class="text-sm text-slate-400">Urutan kode voucher berdasarkan sisa masa berlaku (zona waktu Asia/Jakarta)</p>
+                </div>
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-navy-900 text-xs uppercase text-slate-400 border-b border-navy-700">
+                                <tr>
+                                    <th class="px-4 py-3">Kode Voucher</th>
+                                    <th class="px-4 py-3">Operator & Paket</th>
+                                    <th class="px-4 py-3">Kedaluwarsa</th>
+                                    <th class="px-4 py-3">Sisa Hari</th>
+                                    <th class="px-4 py-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-navy-700/60">
+                                ${list.length === 0 ? `<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada data voucher.</td></tr>` :
+                                list.map(v => {
+                                    const exp = getExpiryBadge(getDaysRemaining(v.expiryDate));
+                                    return `
+                                    <tr class="hover:bg-navy-800/50">
+                                        <td class="px-4 py-3 font-mono font-bold text-white">${v.code}</td>
+                                        <td class="px-4 py-3">${v.operator} • ${v.nominal}</td>
+                                        <td class="px-4 py-3 text-slate-300">${formatDateID(v.expiryDate)}</td>
+                                        <td class="px-4 py-3"><span class="px-2.5 py-0.5 text-xs rounded-full border ${exp.cls}">${exp.text}</span></td>
+                                        <td class="px-4 py-3">
+                                            <button onclick="openDetail('${v.id}')" class="text-xs font-semibold text-cyber hover:underline">Detail</button>
+                                        </td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // --- HALAMAN RIWAYAT ---
+        function renderHistoryPage() {
+            return `
+            <div class="space-y-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-white">Riwayat Aktivitas</h2>
+                    <p class="text-sm text-slate-400">Catatan lengkap penambahan, perubahan status, dan penghapusan voucher</p>
+                </div>
+                <div class="glass rounded-2xl overflow-hidden divide-y divide-navy-700/60">
+                    ${state.history.length === 0 ? `<div class="p-8 text-center text-slate-400 text-sm">Belum ada riwayat aktivitas.</div>` :
+                    state.history.map(h => `
+                    <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-white">${h.action}</span>
+                                <span class="font-mono text-xs text-cyber bg-navy-900 px-2 py-0.5 rounded border border-navy-700">${h.code}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1">${h.detail}</p>
+                        </div>
+                        <span class="text-xs text-slate-400 shrink-0">${formatDateTimeID(h.timestamp)}</span>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+        }
+
+        // --- HALAMAN LAPORAN & ANALISIS ---
+        function renderReportsPage() {
+            const totalModal = state.vouchers.reduce((s, v) => s + (Number(v.cost) || 0), 0);
+            const soldList = state.vouchers.filter(v => v.status === 'Terjual' || v.status === 'Digunakan');
+            const totalOmzet = soldList.reduce((s, v) => s + (Number(v.price) || 0), 0);
+            const totalProfit = soldList.reduce((s, v) => s + ((Number(v.price) || 0) - (Number(v.cost) || 0)), 0);
+
+            return `
+            <div class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-white">Laporan & Analisis Keuangan</h2>
+                        <p class="text-sm text-slate-400">Ringkasan modal, pendapatan penjualan, dan estimasi keuntungan</p>
+                    </div>
+                    <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2">
+                        <i data-lucide="download" class="w-4 h-4"></i> Ekspor CSV / Excel
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="glass rounded-2xl p-5 border border-blue-500/30">
+                        <div class="text-xs text-slate-400 mb-1">Total Modal Stok</div>
+                        <div class="text-2xl font-extrabold text-white">${formatRupiah(totalModal)}</div>
+                    </div>
+                    <div class="glass rounded-2xl p-5 border border-cyber/30">
+                        <div class="text-xs text-slate-400 mb-1">Total Pendapatan (${soldList.length} terjual)</div>
+                        <div class="text-2xl font-extrabold text-cyber">${formatRupiah(totalOmzet)}</div>
+                    </div>
+                    <div class="glass rounded-2xl p-5 border border-emerald-500/30">
+                        <div class="text-xs text-slate-400 mb-1">Estimasi Keuntungan Bersih</div>
+                        <div class="text-2xl font-extrabold text-emerald-400">${formatRupiah(totalProfit)}</div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        // --- HALAMAN DISTRIBUTOR ---
+        function renderDistributorsPage() {
+            return `
+            <div class="space-y-4">
+                <h2 class="text-2xl font-extrabold text-white">Pengelolaan Distributor</h2>
+                <form onsubmit="addDistributor(event)" class="glass rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input type="text" id="dist-name" required placeholder="Nama Distributor" class="bg-navy-900 border border-navy-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <input type="text" id="dist-phone" placeholder="No. Telepon / WA" class="bg-navy-900 border border-navy-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <input type="text" id="dist-note" placeholder="Catatan / Alamat" class="bg-navy-900 border border-navy-700 rounded-xl px-3 py-2 text-sm text-white">
+                    <button type="submit" class="gradient-accent text-white font-bold text-sm rounded-xl py-2">+ Tambah</button>
+                </form>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${state.distributors.length === 0 ? `<div class="glass rounded-2xl p-6 text-slate-400 text-sm md:col-span-2 text-center">Belum ada distributor tersimpan.</div>` :
+                    state.distributors.map((d, i) => `
+                    <div class="glass rounded-2xl p-4 flex justify-between items-start">
+                        <div>
+                            <div class="font-bold text-white">${d.name}</div>
+                            <div class="text-xs text-cyber mt-0.5">${d.phone || '-'}</div>
+                            <div class="text-xs text-slate-400 mt-1">${d.note || '-'}</div>
+                        </div>
+                        <button onclick="state.distributors.splice(${i},1); saveDB(); renderPage();" class="text-red-400 hover:text-red-300"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+        }
+        function addDistributor(e) {
+            e.preventDefault();
+            state.distributors.push({
+                name: document.getElementById('dist-name').value.trim(),
+                phone: document.getElementById('dist-phone').value.trim(),
+                note: document.getElementById('dist-note').value.trim()
+            });
+            saveDB();
+            showToast('Distributor berhasil ditambahkan');
+            renderPage();
+        }
+
+        // --- HALAMAN PENGATURAN & BACKUP ---
+        function renderSettingsPage() {
+            return `
+            <div class="max-w-2xl space-y-5">
+                <h2 class="text-2xl font-extrabold text-white">Pengaturan & Backup Data</h2>
+                <div class="glass rounded-2xl p-5 space-y-4">
+                    <h3 class="font-bold text-sm text-cyber">Backup & Pemulihan Database</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="backupJSON()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center gap-2">
+                            <i data-lucide="download" class="w-4 h-4"></i> Download Backup (JSON)
+                        </button>
+                        <button onclick="exportCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center gap-2">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Ekspor CSV / Excel
+                        </button>
+                    </div>
+                </div>
+                <div class="glass rounded-2xl p-5 border border-red-500/30 space-y-3">
+                    <h3 class="font-bold text-sm text-red-400">Zona Berbahaya</h3>
+                    <p class="text-xs text-slate-400">Menghapus seluruh data voucher dan riwayat dari perangkat ini.</p>
+                    <button onclick="showConfirm('Hapus Semua Data?', 'Tindakan ini tidak dapat dibatalkan.', () => { state.vouchers=[]; state.history=[]; saveDB(); showToast('Semua data dihapus'); navigate('dashboard'); })" class="px-4 py-2 rounded-xl bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/40 text-sm font-semibold transition-colors">
+                        Reset Seluruh Database
+                    </button>
+                </div>
+            </div>`;
+        }
+
+        // ============================================================
+        // 5. DETAIL VOUCHER, LAYAR PENUH & UBAH STATUS
+        // ============================================================
+        function openDetail(id) {
+            const v = state.vouchers.find(item => item.id === id);
+            if (!v) return;
+            const days = getDaysRemaining(v.expiryDate);
+            const exp = getExpiryBadge(days);
+
+            document.getElementById('modal-detail-content').innerHTML = `
+                <div class="p-4 border-b border-navy-700 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-cyber">${v.operator} • ${v.category}</span>
+                        <h3 class="text-lg font-extrabold text-white">${v.nominal}</h3>
+                    </div>
+                    <button onclick="closeDetail()" class="p-2 rounded-lg hover:bg-navy-800 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-5 space-y-5">
+                    <!-- Card Kode Voucher Sangat Besar -->
+                    <div class="bg-navy-950 border-2 border-cyber/50 rounded-2xl p-5 text-center glow-cyan">
+                        <div class="text-[11px] uppercase tracking-widest text-slate-400 mb-2">Kode Voucher Lengkap</div>
+                        <div class="font-mono font-extrabold text-2xl sm:text-4xl text-white tracking-[0.12em] break-all select-all">${v.code}</div>
+                        <div class="flex flex-wrap justify-center gap-2 mt-4">
+                            <button onclick="copyText('${v.code}')" class="px-4 py-2 rounded-xl gradient-accent text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="copy" class="w-4 h-4"></i> Salin</button>
+                            <button onclick="openSinglePrint('${v.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i> Cetak Besar</button>
+                            <button onclick="openFullscreen('${v.id}')" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-cyber text-xs font-bold flex items-center gap-1.5"><i data-lucide="maximize-2" class="w-4 h-4"></i> Layar Penuh</button>
+                        </div>
+                    </div>
+
+                    <!-- Detail Kedaluwarsa & Info -->
+                    <div class="grid grid-cols-2 gap-3 text-sm">
+                        <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/60">
+                            <div class="text-[11px] text-slate-400">Tanggal Kedaluwarsa</div>
+                            <div class="font-bold text-white mt-0.5">${formatDateID(v.expiryDate)}</div>
+                            <span class="inline-block mt-1.5 px-2 py-0.5 text-[11px] rounded-full border ${exp.cls}">${exp.text}</span>
+                        </div>
+                        <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/60">
+                            <div class="text-[11px] text-slate-400">Harga Modal / Jual</div>
+                            <div class="font-bold text-white mt-0.5">${formatRupiah(v.cost)} / <span class="text-emerald-400">${formatRupiah(v.price)}</span></div>
+                            <div class="text-[11px] text-slate-400 mt-1">Seri: ${v.serial || '-'}</div>
+                        </div>
+                    </div>
+
+                    <!-- Ubah Status -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-navy-700">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-400">Ubah Status:</span>
+                            <select onchange="changeStatus('${v.id}', this.value)" class="bg-navy-900 border border-navy-600 rounded-lg px-3 py-1.5 text-xs font-semibold text-white">
+                                ${STATUSES.map(st => `<option value="${st}" ${v.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                            </select>
+                        </div>
+                        <button onclick="deleteVoucher('${v.id}')" class="text-xs font-semibold text-red-400 hover:text-red-300 flex items-center gap-1"><i data-lucide="trash-2" class="w-4 h-4"></i> Hapus Voucher</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('modal-detail').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeDetail() { document.getElementById('modal-detail').classList.add('hidden'); }
+
+        function openFullscreen(id) {
+            const v = state.vouchers.find(item => item.id === id);
+            if (!v) return;
+            document.getElementById('fs-operator').textContent = v.operator;
+            document.getElementById('fs-package').textContent = v.nominal;
+            document.getElementById('fs-code').textContent = v.code;
+            document.getElementById('fs-expiry').textContent = `Tanggal kedaluwarsa: ${formatDateID(v.expiryDate)}`;
+            document.getElementById('modal-fullscreen').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeFullscreen() { document.getElementById('modal-fullscreen').classList.add('hidden'); }
+
+        function changeStatus(id, newStatus) {
+            const v = state.vouchers.find(item => item.id === id);
+            if (!v) return;
+            const old = v.status;
+            v.status = newStatus;
+            v.updatedAt = new Date().toISOString();
+            addLog('Ubah Status', v.code, `Status diubah dari ${old} menjadi ${newStatus}`);
+            saveDB();
+            showToast(`Status diubah ke ${newStatus}`);
+            openDetail(id);
+            renderPage();
+        }
+
+        function deleteVoucher(id) {
+            const v = state.vouchers.find(item => item.id === id);
+            if (!v) return;
+            showConfirm('Hapus Voucher?', `Yakin ingin menghapus kode ${v.code}?`, () => {
+                state.vouchers = state.vouchers.filter(item => item.id !== id);
+                state.selectedIds.delete(id);
+                addLog('Voucher Dihapus', v.code, `${v.operator} ${v.nominal}`);
+                saveDB();
+                closeDetail();
+                showToast('Voucher berhasil dihapus');
+                renderPage();
+            });
+        }
+
+        // ============================================================
+        // 6. FITUR CETAK PROFESIONAL (Pratinjau & Print Stylesheet)
+        // ============================================================
+        function openSinglePrint(id) {
+            const v = state.vouchers.find(item => item.id === id);
+            if (!v) return;
+            state.printTargets = [v];
+            document.getElementById('modal-print').classList.remove('hidden');
+            renderPrintPreview();
+        }
+
+        function openBulkPrintModal() {
+            if (state.selectedIds.size > 0) {
+                state.printTargets = state.vouchers.filter(v => state.selectedIds.has(v.id));
+            } else {
+                state.printTargets = state.vouchers.filter(v => v.status === 'Tersedia').slice(0, 10);
+            }
+            if (state.printTargets.length === 0) {
+                showToast('Belum ada voucher untuk dicetak!', 'error');
+                return;
+            }
+            document.getElementById('modal-print').classList.remove('hidden');
+            renderPrintPreview();
+        }
+
+        function closePrintModal() { document.getElementById('modal-print').classList.add('hidden'); }
+
+        function buildPrintHTML() {
+            const template = document.getElementById('print-template').value;
+            const fontSize = document.getElementById('print-font-size').value;
+            const layout = document.getElementById('print-layout').value;
+            const paper = document.getElementById('print-paper').value;
+
+            const isThermal = paper === 'thermal';
+            const cardWidth = isThermal ? 'max-width: 76mm; margin: 0 auto;' : 'width: 100%;';
+
+            return state.printTargets.map((v, idx) => {
+                const pageBreak = (layout === 'single' && idx < state.printTargets.length - 1) ? 'print-page-break' : '';
+                if (template === 'minimal') {
+                    return `
+                    <div class="print-card ${pageBreak}" style="${cardWidth} border: 2px dashed #000; padding: 24px; text-align: center; background: #fff; color: #000; margin-bottom: 16px;">
+                        <div style="font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: ${fontSize}pt; letter-spacing: 0.08em; word-break: break-all; line-height: 1.2;">${v.code}</div>
+                    </div>`;
+                }
+                return `
+                <div class="print-card ${pageBreak}" style="${cardWidth} border: 2px solid #000; border-radius: 12px; padding: 24px; text-align: center; background: #fff; color: #000; margin-bottom: 16px;">
+                    <div style="font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px;">${v.operator}</div>
+                    <div style="font-size: 13pt; font-weight: 600; margin-bottom: 16px;">${v.nominal}</div>
+                    <div style="border: 2px dashed #000; padding: 16px 8px; margin: 12px 0;">
+                        <div style="font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: ${fontSize}pt; letter-spacing: 0.08em; word-break: break-all; line-height: 1.15;">${v.code}</div>
+                    </div>
+                    <div style="font-size: 11pt; margin-top: 12px;">
+                        Kedaluwarsa: <strong>${formatDateID(v.expiryDate)}</strong>
+                        ${v.serial ? `<br>SN: ${v.serial}` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderPrintPreview() {
+            const container = document.getElementById('print-preview-container');
+            container.innerHTML = buildPrintHTML();
+        }
+
+        function executePrint() {
+            document.getElementById('print-area').innerHTML = buildPrintHTML();
+            window.print();
+        }
+
+        // ============================================================
+        // 7. EKSPOR CSV, BACKUP JSON & DATA DEMO
+        // ============================================================
+        function exportCSV() {
+            const headers = ['ID', 'Operator', 'Kategori', 'Nominal', 'Kode Voucher', 'Seri', 'Status', 'Tgl Masuk', 'Kedaluwarsa', 'Modal', 'Harga Jual', 'Distributor'];
+            const rows = state.vouchers.map(v => [
+                v.id, v.operator, v.category, v.nominal, v.code, v.serial, v.status, v.entryDate, v.expiryDate, v.cost, v.price, v.distributor
+            ].map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(','));
+            const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `VOUCHERTRACK_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            showToast('File CSV berhasil diunduh');
+        }
+
+        function backupJSON() {
+            const data = { vouchers: state.vouchers, history: state.history, distributors: state.distributors };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `BACKUP_VOUCHERTRACK_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            showToast('Backup JSON berhasil diunduh');
+        }
+
+        function seedDemoData() {
+            const samples = [
+                { op: 'Telkomsel', nom: '10 GB / 30 Hari', code: '8492-1048-3920-4812', exp: '2026-12-31', cost: 42000, price: 48000 },
+                { op: 'Indosat', nom: '15 GB / 30 Hari', code: '7712-9384-1102-5541', exp: '2026-12-25', cost: 45000, price: 52000 },
+                { op: 'XL', nom: '20 GB / 30 Hari', code: '3301-8842-9012-7765', exp: '2027-03-15', cost: 55000, price: 62000 },
+                { op: 'Axis', nom: '8 GB / 15 Hari', code: '5519-2039-4811-2290', exp: '2027-01-20', cost: 28000, price: 33000 },
+            ];
+            samples.forEach(s => {
+                state.vouchers.push({
+                    id: 'VCH-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+                    operator: s.op,
+                    category: 'Paket data internet',
+                    nominal: s.nom,
+                    activePeriod: '30 Hari',
+                    code: s.code,
+                    entryDate: '2026-12-21',
+                    expiryDate: s.exp,
+                    cost: s.cost,
+                    price: s.price,
+                    distributor: 'Contoh Distributor',
+                    serial: 'SN-' + Math.floor(Math.random() * 999999),
+                    note: 'Data demonstrasi',
+                    status: 'Tersedia',
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                });
+                addLog('Voucher Ditambahkan', s.code, `${s.op} ${s.nom} (Demo)`);
+            });
+            saveDB();
+            showToast('Data contoh berhasil dimuat!');
+            renderPage();
+        }
+
+        // Inisialisasi saat halaman siap
+        window.onload = () => {
+            loadDB();
+            updateClock();
+            navigate('dashboard');
+        };
+    </script>
+</body>
+</html>
